@@ -25,7 +25,7 @@ on:
           - 'linux/arm64'
           - 'linux/amd64,linux/arm64'
       tag:
-        description: 'Extra image tag (besides the branch name and the version)'
+        description: 'Extra image tag (besides the version and sha-<commit>)'
         required: false
         default: 'latest'
 
@@ -60,8 +60,9 @@ jobs:
             echo "build_time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
             echo "platforms=${{ github.event.inputs.platforms || 'linux/amd64' }}"
             echo "tags<<EOF"
-            echo "${image}:${branch}"
-            echo "${image}:${version}-${GITHUB_SHA::7}"
+            echo "${image}:${version}"
+            echo "${image}:sha-${GITHUB_SHA::7}"
+            if [ "${GITHUB_REF_NAME}" != "main" ]; then echo "${image}:${branch}"; fi
             if [ -n "${extra_tag}" ]; then echo "${image}:${extra_tag}"; fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
