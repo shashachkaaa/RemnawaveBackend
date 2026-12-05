@@ -236,7 +236,20 @@ export class XrayGeneratorService {
             case 'kcp':
                 this.applyKcpParams(params, host);
                 break;
+            case 'xdrive':
+                this.applyXdriveParams(params, host);
+                break;
         }
+    }
+
+    // XDRIVE: Xray-core defines no share link for it. Same convention as hiddify-core:
+    // type=xdrive and Xray's xdriveSettings as JSON in "xdrive".
+    // Clients must enable Mux.Cool for it themselves, links cannot carry mux.
+    private applyXdriveParams(
+        params: Record<string, unknown>,
+        host: Extract<ResolvedProxyConfig, { transport: 'xdrive' }>,
+    ): void {
+        params.xdrive = JSON.stringify(host.transportOptions.settings);
     }
 
     private applyKcpParams(

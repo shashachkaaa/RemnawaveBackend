@@ -1,0 +1,108 @@
+name: Build Fork Image (GHCR)
+
+# Builds the panel image from this repository and pushes it to
+# ghcr.io/<owner>/remnawave-backend. Needs no secrets: GITHUB_TOKEN is enough.
+#
+# Use it on the server instead of remnawave/backend:
+#   image: ghcr.io/<owner>/remnawave-backend:latest
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: 'Platforms to build (comma separated)'
+        required: true
+        default: 'linux/amd64'
+        type: choice
+        options:
+          - 'linux/amd64'
+          - 'linux/arm64'
+          - 'linux/amd64,linux/arm64'
+      tag:
+        description: 'Extra image tag (besides the branch name and the version)'
+        required: false
+        default: 'latest'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-fork-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare build metadata
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          branch="${GITHUB_REF_NAME//\//-}"
+          version="$(jq -r .version package.json)"
+          extra_tag="${{ github.event.inputs.tag || 'latest' }}"
+          image="ghcr.io/${owner}/remnawave-backend"
+
+          {
+            echo "image=${image}"
+            echo "version=${version}"
+            echo "build_time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "platforms=${{ github.event.inputs.platforms || 'linux/amd64' }}"
+            echo "tags<<EOF"
+            echo "${image}:${branch}"
+            echo "${image}:${version}-${GITHUB_SHA::7}"
+            if [ -n "${extra_tag}" ]; then echo "${image}:${extra_tag}"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        if: contains(steps.meta.outputs.platforms, 'arm64')
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: ${{ steps.meta.outputs.platforms }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            __RW_METADATA_VERSION=${{ steps.meta.outputs.version }}
+            __RW_METADATA_GIT_BRANCH=${{ github.ref_name }}
+            __RW_METADATA_BUILD_TIME=${{ steps.meta.outputs.build_time }}
+            __RW_METADATA_BUILD_NUMBER=${{ github.run_number }}
+            __RW_METADATA_GIT_BACKEND_COMMIT=${{ github.sha }}
+
+      - name: Summary
+        run: |
+          {
+            echo "### Image pushed"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+            echo "In docker-compose.yml: \`image: ${{ steps.meta.outputs.image }}:latest\`"
+          } >> "$GITHUB_STEP_SUMMARY"

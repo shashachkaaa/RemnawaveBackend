@@ -15,6 +15,7 @@ export interface StreamSettings {
     grpcSettings?: unknown;
     sockopt?: unknown;
     kcpSettings?: unknown;
+    xdriveSettings?: unknown;
     finalmask?: unknown;
 }
 
