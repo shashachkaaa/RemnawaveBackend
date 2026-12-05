@@ -164,6 +164,7 @@ export const XrayJsonHostMapperOperationsSchema = buildOperationsSchema({
     examples: [
         'streamSettings.tlsSettings.enableSessionResumption',
         'streamSettings.tlsSettings.cipherSuites',
+        'streamSettings.xdriveSettings.secrets',
     ],
     copySnippet: {
         from: 'streamSettings.tlsSettings.cipherSuites',
@@ -232,6 +233,7 @@ export const Base64HostMapperOperationsSchema = buildOperationsSchema({
         'tti',
         'type',
         'vcn',
+        'xdrive',
     ],
     copySnippet: { from: 'streamSettings.realitySettings.serverNames.0', to: 'sni' },
     setSnippet: { to: 'fp', value: 'chrome' },

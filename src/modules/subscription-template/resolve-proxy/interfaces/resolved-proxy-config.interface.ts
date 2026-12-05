@@ -69,6 +69,11 @@ export interface IHysteriaTransportOptions {
     auth: string;
 }
 
+export interface IXdriveTransportOptions {
+    /** `streamSettings.xdriveSettings` of the inbound, passed to the client as is */
+    settings: Record<string, unknown>;
+}
+
 // ─── Security Options ────────────────────────────────────
 
 export interface ITlsSecurityOptions {
@@ -158,6 +163,11 @@ export type HysteriaTransport = {
     transportOptions: IHysteriaTransportOptions;
 };
 
+export type XdriveTransport = {
+    transport: 'xdrive';
+    transportOptions: IXdriveTransportOptions;
+};
+
 export type TransportVariant =
     | TcpTransport
     | XHttpTransport
@@ -165,7 +175,8 @@ export type TransportVariant =
     | HttpUpgradeTransport
     | GrpcTransport
     | KcpTransport
-    | HysteriaTransport;
+    | HysteriaTransport
+    | XdriveTransport;
 
 // ─── Security Variants ───────────────────────────────────
 

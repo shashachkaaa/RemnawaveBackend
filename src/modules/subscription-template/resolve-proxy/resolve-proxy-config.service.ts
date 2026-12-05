@@ -16,9 +16,13 @@ import { Injectable } from '@nestjs/common';
 
 import { TypedConfigService } from '@common/config/app-config';
 import {
+    getStreamNetwork,
+    getXDriveSettings,
+    isXDriveStream,
     resolveEncryptionFromDecryption,
     resolveInboundAndMlDsa65PublicKey,
     resolveInboundAndPublicKey,
+    XDRIVE_NETWORK,
 } from '@common/helpers/xray-config';
 import { getSsPassword, isSS2022MethodFromMethod } from '@common/helpers/xray-config/ss-cipher';
 import { getVlessFlow } from '@common/utils/flow';
@@ -43,6 +47,7 @@ import {
     TcpTransport,
     TransportVariant,
     WsTransport,
+    XdriveTransport,
     XHttpTransport,
 } from './interfaces';
 import { override, toNonEmptyRecord } from './utils';
@@ -206,7 +211,7 @@ export class ResolveProxyConfigService {
             vlessUuid: string;
         },
     ): TransportVariant {
-        const rawNetwork = streamSettings?.network;
+        const rawNetwork = getStreamNetwork(streamSettings);
 
         if (rawNetwork === undefined || !streamSettings) {
             return {
@@ -239,6 +244,8 @@ export class ResolveProxyConfigService {
                     protocol,
                     inputHost.vlessRouteId,
                 );
+            case XDRIVE_NETWORK:
+                return this.resolveXdrive(streamSettings);
             default:
                 return {
                     transport: 'tcp',
@@ -389,6 +396,49 @@ export class ResolveProxyConfigService {
         };
     }
 
+    private resolveXdrive(streamSettings: StreamSettingsConfig): XdriveTransport {
+        // Client and server must share the same storage folder and credentials,
+        // so the client gets the xdriveSettings of the inbound. Use the host mapper
+        // (XRAY_JSON → streamSettings.xdriveSettings.*) to hand out other credentials.
+        const settings = getXDriveSettings(streamSettings);
+
+        return {
+            transport: 'xdrive',
+            transportOptions: {
+                settings: settings ? structuredClone(settings) : {},
+            },
+        };
+    }
+
+    /**
+     * Xray refuses an xdrive outbound without Mux.Cool, so it is always enabled
+     * for xdrive hosts, keeping the rest of the host's mux settings.
+     */
+    private resolveMux(
+        muxParams: HostWithRawInbound['muxParams'],
+        isXDrive: boolean,
+    ): Record<string, unknown> | null {
+        const mux = toNonEmptyRecord(muxParams);
+
+        if (!isXDrive) {
+            return mux;
+        }
+
+        const resolved: Record<string, unknown> = { ...mux, enabled: true };
+
+        for (const key of ['concurrency', 'xudpConcurrency'] as const) {
+            if (typeof resolved[key] === 'number' && (resolved[key] as number) < 0) {
+                delete resolved[key];
+            }
+        }
+
+        if (resolved.xudpProxyUDP443 === 'skip') {
+            delete resolved.xudpProxyUDP443;
+        }
+
+        return resolved;
+    }
+
     private resolveSecurity(
         streamSettings: StreamSettingsConfig | undefined,
         inputHost: HostWithRawInbound,
@@ -434,6 +484,9 @@ export class ResolveProxyConfigService {
                             inputHost,
                             streamSettings.tlsSettings?.serverName,
                             resolvedAddress,
+                            // xdrive dials the storage API: an empty SNI means the API hostname,
+                            // the host address must not leak into it
+                            !isXDriveStream(streamSettings),
                         ),
                         echConfigList: tls?.echConfigList || null,
                         echForceQuery: tls?.echForceQuery || null,
@@ -477,6 +530,7 @@ export class ResolveProxyConfigService {
         inputHost: HostWithRawInbound,
         serverName: string | undefined,
         resolvedAddress: string,
+        allowAddressFallback = true,
     ): string {
         if (inputHost.keepSniBlank) {
             return '';
@@ -492,7 +546,7 @@ export class ResolveProxyConfigService {
             baseSni = inputHost.sni;
         }
 
-        if (!baseSni && this.isDomain(inputHost.address)) {
+        if (!baseSni && allowAddressFallback && this.isDomain(inputHost.address)) {
             baseSni = inputHost.address;
         }
 
@@ -604,7 +658,7 @@ export class ResolveProxyConfigService {
                 ),
                 sockopt: toNonEmptyRecord(inputHost.sockoptParams),
             },
-            mux: toNonEmptyRecord(inputHost.muxParams),
+            mux: this.resolveMux(inputHost.muxParams, transport.transport === 'xdrive'),
             clientOverrides: {
                 shuffleHost: inputHost.shuffleHost,
                 mihomoX25519: inputHost.mihomoX25519,

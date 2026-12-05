@@ -35,6 +35,7 @@ type XHttpConfig = Extract<ResolvedProxyConfig, { transport: 'xhttp' }>;
 type GrpcConfig = Extract<ResolvedProxyConfig, { transport: 'grpc' }>;
 type KcpConfig = Extract<ResolvedProxyConfig, { transport: 'kcp' }>;
 type HysteriaTransportConfig = Extract<ResolvedProxyConfig, { transport: 'hysteria' }>;
+type XdriveConfig = Extract<ResolvedProxyConfig, { transport: 'xdrive' }>;
 
 type TransportBuilderMap = {
     hysteria: (host: HysteriaTransportConfig) => Record<string, unknown>;
@@ -44,6 +45,7 @@ type TransportBuilderMap = {
     xhttp: (host: XHttpConfig) => Record<string, unknown>;
     grpc: (host: GrpcConfig) => Record<string, unknown>;
     kcp: (host: KcpConfig) => Record<string, unknown>;
+    xdrive: (host: XdriveConfig) => Record<string, unknown>;
 };
 const PROTOCOL_BUILDERS: ProtocolBuilderMap = {
     vless: (host) => ({
@@ -126,6 +128,7 @@ const TRANSPORT_BUILDERS: TransportBuilderMap = {
         version: 2,
         auth: host.transportOptions.auth,
     }),
+    xdrive: (host) => structuredClone(host.transportOptions.settings),
 };
 
 function buildTcpSettings(host: ResolvedProxyConfig): Record<string, unknown> {
@@ -319,6 +322,8 @@ export class XrayJsonGeneratorService {
                 return { kcpSettings: TRANSPORT_BUILDERS.kcp(host) };
             case 'hysteria':
                 return { hysteriaSettings: TRANSPORT_BUILDERS.hysteria(host) };
+            case 'xdrive':
+                return { xdriveSettings: TRANSPORT_BUILDERS.xdrive(host) };
         }
     }
 

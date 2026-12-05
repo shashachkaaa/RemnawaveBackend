@@ -24,6 +24,7 @@ import {
     isSS2022MethodFromMethod,
     SHADOWSOCKS_METHODS,
 } from './ss-cipher';
+import { getStreamNetwork, validateXDriveInbound, XDRIVE_NETWORK } from './xdrive';
 
 const MANAGED_CLIENT_PROTOCOLS = new Set(['hysteria', 'shadowsocks', 'trojan', 'vless']);
 type ManagedInboundSettings = VLessInboundConfig | TrojanInboundConfig | ShadowsocksInboundConfig;
@@ -51,6 +52,7 @@ const ALLOWED_NETWORKS = new Set([
     'raw',
     'tcp',
     'ws',
+    XDRIVE_NETWORK,
     'xhttp',
 ]);
 
@@ -100,7 +102,7 @@ export class XRayConfig {
                 tag: inbound.tag!,
                 rawInbound: inbound as unknown as object,
                 type: inbound.protocol,
-                network: inbound.streamSettings?.network ?? null,
+                network: getStreamNetwork(inbound.streamSettings) ?? null,
                 security: inbound.streamSettings?.security ?? null,
                 port: this.parsePort(inbound.port),
             }));
@@ -418,11 +420,12 @@ export class XRayConfig {
             this.validateProtocol(inbound);
             this.validateTag(inbound, seenTags);
             this.validateShadowsocks(inbound);
+            validateXDriveInbound(inbound);
         }
     }
 
     private validateNetwork(inbound: InboundConfig): void {
-        const network = inbound.streamSettings?.network;
+        const network = getStreamNetwork(inbound.streamSettings);
         if (network && !ALLOWED_NETWORKS.has(network)) {
             throw new Error(
                 `Invalid network type "${network}" in inbound "${inbound.tag}". ` +

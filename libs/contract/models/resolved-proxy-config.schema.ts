@@ -91,6 +91,10 @@ export const HysteriaTransportOptionsSchema = z.object({
     auth: z.string(),
 });
 
+export const XdriveTransportOptionsSchema = z.object({
+    settings: z.record(z.string(), z.unknown()),
+});
+
 export const TlsSecurityOptionsSchema = z.object({
     pinnedPeerCertSha256: z.string().nullable(),
     verifyPeerCertByName: z.string().nullable(),
@@ -175,6 +179,11 @@ const HysteriaTransportSchema = z.object({
     transportOptions: HysteriaTransportOptionsSchema,
 });
 
+const XdriveTransportSchema = z.object({
+    transport: z.literal('xdrive'),
+    transportOptions: XdriveTransportOptionsSchema,
+});
+
 export const TransportVariantSchema = z.discriminatedUnion('transport', [
     TcpTransportSchema.meta({ title: 'tcp' }),
     XHttpTransportSchema.meta({ title: 'xhttp' }),
@@ -183,6 +192,7 @@ export const TransportVariantSchema = z.discriminatedUnion('transport', [
     GrpcTransportSchema.meta({ title: 'grpc' }),
     KcpTransportSchema.meta({ title: 'kcp' }),
     HysteriaTransportSchema.meta({ title: 'hysteria' }),
+    XdriveTransportSchema.meta({ title: 'xdrive' }),
 ]);
 
 const TlsSecuritySchema = z.object({

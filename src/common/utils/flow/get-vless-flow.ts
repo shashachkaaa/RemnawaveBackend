@@ -1,5 +1,7 @@
 import { InboundConfig } from 'xray-typed';
 
+import { isXDriveStream, XDRIVE_NETWORK } from '@common/helpers/xray-config/xdrive';
+
 import { ConfigProfileInboundEntity } from '@modules/config-profiles/entities';
 
 interface VlessSettingsWithFlow {
@@ -22,6 +24,11 @@ export const hasVlessSettingsWithFlow = (obj: unknown): obj is VlessSettingsWith
 
 export const getVlessFlow = (inbound: InboundConfig): 'xtls-rprx-vision' | '' => {
     if (inbound.protocol !== 'vless' || !inbound.settings) {
+        return '';
+    }
+
+    // Xray refuses any VLESS flow on the xdrive transport
+    if (isXDriveStream(inbound.streamSettings)) {
         return '';
     }
 
@@ -48,6 +55,10 @@ export const getVlessFlow = (inbound: InboundConfig): 'xtls-rprx-vision' | '' =>
 export function getVlessFlowFromDbInbound(
     inbound: ConfigProfileInboundEntity,
 ): 'xtls-rprx-vision' | '' {
+    if (inbound.network === XDRIVE_NETWORK) {
+        return '';
+    }
+
     if (inbound.type === 'vless') {
         if (inbound.rawInbound && hasVlessSettingsWithFlow(inbound.rawInbound)) {
             if (inbound.rawInbound.settings.flow === 'xtls-rprx-vision') {

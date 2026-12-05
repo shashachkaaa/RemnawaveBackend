@@ -1,5 +1,5 @@
 x-base: &base
-  image: remnawave/backend:3
+  image: ghcr.io/shashachkaaa/remnawave-backend:latest
 
 x-common: &common
   ulimits:
