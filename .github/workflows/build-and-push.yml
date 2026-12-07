@@ -13,6 +13,7 @@ env:
 
 jobs:
   send-tg-msg:
+    if: github.repository_owner == 'remnawave'
     name: Send TG message
     runs-on: ubuntu-latest
     steps:
@@ -30,6 +31,7 @@ jobs:
           title: 'Build started.'
 
   build-docker-images:
+    if: github.repository_owner == 'remnawave'
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     strategy:

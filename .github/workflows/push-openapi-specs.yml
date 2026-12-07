@@ -9,6 +9,7 @@ on:
 
 jobs:
   send-tg-msg:
+    if: github.repository_owner == 'remnawave'
     name: Send TG message
     runs-on: ubuntu-latest
     steps:
@@ -26,6 +27,7 @@ jobs:
           title: 'Pushing OpenAPI specs to R2...'
 
   push-openapi:
+    if: github.repository_owner == 'remnawave'
     name: Push OpenAPI specs to R2
     runs-on: ubuntu-latest
     steps:

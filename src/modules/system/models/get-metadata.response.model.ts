@@ -1,6 +1,7 @@
 interface IMetadata {
     version: string;
     backendCommitSha: string;
+    backendRepo: string;
     frontendCommitSha: string;
     branch: string;
     buildTime: string;
@@ -35,7 +36,7 @@ export class GetMetadataResponseModel {
             backend: {
                 commitSha: data.backendCommitSha,
                 branch: data.branch,
-                commitUrl: `https://github.com/remnawave/backend/commit/${data.backendCommitSha}`,
+                commitUrl: `https://github.com/${data.backendRepo}/commit/${data.backendCommitSha}`,
             },
             frontend: {
                 commitSha: data.frontendCommitSha,

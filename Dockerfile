@@ -2,12 +2,26 @@ FROM alpine:3.19 AS frontend
 WORKDIR /opt/frontend
 
 ARG BRANCH=main
-ARG FRONTEND_URL=https://github.com/remnawave/frontend/releases/latest/download/remnawave-frontend.zip
+# Empty: the remnawave/frontend release of the Remnawave version this fork is based on,
+# the part of "version" in package.json before "-" (3.4.11 for 3.4.11-xdrive.2)
+ARG FRONTEND_URL=
 ARG SINGBOX_SCHEMA_URL=https://github.com/BlackDuty/sing-box-schema/releases/download/v1.13.13/schema.json
 ARG MIHOMO_SCHEMA_URL=https://github.com/dongchengjie/meta-json-schema/releases/download/v1.19.29/meta-json-schema.json
+# The repository whose latest GitHub release the panel compares its version with,
+# and the page its "Update available" card opens. remnawave/panel keeps the upstream check.
+ARG UPDATES_REPO=shashachkaaa/RemnawaveBackend
+ARG UPDATES_URL=https://github.com/shashachkaaa/RemnawaveBackend/releases/latest
+
+COPY package.json /tmp/package.json
 
 RUN apk add --no-cache curl unzip ca-certificates \
-    && curl -L ${FRONTEND_URL} -o frontend.zip \
+    && if [ -z "${FRONTEND_URL}" ]; then \
+        base=$(sed -n 's/^  "version": "\([0-9][0-9.]*\).*/\1/p' /tmp/package.json | head -n 1) \
+        && [ -n "${base}" ] \
+        && FRONTEND_URL="https://github.com/remnawave/frontend/releases/download/${base}/remnawave-frontend.zip"; \
+    fi \
+    && echo "Frontend: ${FRONTEND_URL}" \
+    && curl -fL ${FRONTEND_URL} -o frontend.zip \
     && unzip frontend.zip -d frontend_temp \
     && curl -L https://validator.remna.dev/wasm_exec.js -o frontend_temp/dist/assets/wasm_exec.js \
     && curl -L https://validator.remna.dev/xray.schema.json -o frontend_temp/dist/assets/xray.schema.json \
@@ -15,6 +29,17 @@ RUN apk add --no-cache curl unzip ca-certificates \
     && curl -L ${SINGBOX_SCHEMA_URL} -o frontend_temp/dist/assets/singbox.schema.json \
     && curl -L ${MIHOMO_SCHEMA_URL} -o frontend_temp/dist/assets/mihomo.schema.json \
     && curl -L https://validator.remna.dev/main.wasm -o frontend_temp/dist/assets/main.wasm
+
+RUN if [ "${UPDATES_REPO}" != "remnawave/panel" ]; then \
+        check='ungh.cc/repos/remnawave/panel/releases/latest' \
+        && files=$(grep -rl "${check}" frontend_temp/dist/assets) \
+        && sed -i "s#${check}#ungh.cc/repos/${UPDATES_REPO}/releases/latest#g" ${files} \
+        && grep -q "ungh.cc/repos/${UPDATES_REPO}/releases/latest" ${files} \
+        && for f in $(grep -rl 'https://t.me/remnalog' frontend_temp/dist/assets); do \
+            sed -i "s#https://t.me/remnalog#${UPDATES_URL}#g" "${f}"; \
+        done \
+        || { echo "The update check of the frontend was not found, see UPDATES_REPO in the Dockerfile"; exit 1; }; \
+    fi
 
 FROM node:24.22-trixie-slim AS backend-build
 WORKDIR /opt/app
@@ -69,6 +94,7 @@ ARG BRANCH=main
 ARG __RW_METADATA_VERSION=1.1.1
 ARG __RW_METADATA_GIT_BACKEND_COMMIT=0f344f388807f5323b49024a563b3f8146d66857
 ARG __RW_METADATA_GIT_FRONTEND_COMMIT=0f344f388807f5323b49024a563b3f8146d66857
+ARG __RW_METADATA_GIT_BACKEND_REPO=shashachkaaa/RemnawaveBackend
 ARG __RW_METADATA_GIT_BRANCH=dev
 ARG __RW_METADATA_BUILD_TIME=2011-11-11T11:11:11Z
 ARG __RW_METADATA_BUILD_NUMBER=0
@@ -83,6 +109,7 @@ ENV NODE_OPTIONS="--max-old-space-size=16384"
 ENV __RW_METADATA_VERSION=${__RW_METADATA_VERSION}
 ENV __RW_METADATA_GIT_BACKEND_COMMIT=${__RW_METADATA_GIT_BACKEND_COMMIT}
 ENV __RW_METADATA_GIT_FRONTEND_COMMIT=${__RW_METADATA_GIT_FRONTEND_COMMIT}
+ENV __RW_METADATA_GIT_BACKEND_REPO=${__RW_METADATA_GIT_BACKEND_REPO}
 ENV __RW_METADATA_GIT_BRANCH=${__RW_METADATA_GIT_BRANCH}
 ENV __RW_METADATA_BUILD_TIME=${__RW_METADATA_BUILD_TIME}
 ENV __RW_METADATA_BUILD_NUMBER=${__RW_METADATA_BUILD_NUMBER}
