@@ -5,6 +5,10 @@ name: Build Fork Image (GHCR)
 #
 # Use it on the server instead of remnawave/backend:
 #   image: ghcr.io/<owner>/remnawave-backend:latest
+#
+# Updates come from this repository: the panel compares its version with the
+# latest GitHub release here, and a push to main that raises "version" in
+# package.json publishes a release of that version once its image is pushed.
 
 on:
   push:
@@ -25,12 +29,12 @@ on:
           - 'linux/arm64'
           - 'linux/amd64,linux/arm64'
       tag:
-        description: 'Extra image tag (besides the version and sha-<commit>)'
+        description: 'Extra image tag on main (besides the version and sha-<commit>); other branches get only <branch> and sha-<commit>'
         required: false
         default: 'latest'
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -53,19 +57,30 @@ jobs:
           version="$(jq -r .version package.json)"
           extra_tag="${{ github.event.inputs.tag || 'latest' }}"
           image="ghcr.io/${owner}/remnawave-backend"
+          # the Remnawave version this build is based on, its frontend is taken from that release
+          upstream="${version%%-*}"
+          frontend_commit="$(gh api "repos/remnawave/frontend/commits/${upstream}" --jq .sha 2>/dev/null || true)"
 
           {
             echo "image=${image}"
             echo "version=${version}"
+            echo "upstream=${upstream}"
+            echo "frontend_commit=${frontend_commit:-0f344f388807f5323b49024a563b3f8146d66857}"
             echo "build_time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
             echo "platforms=${{ github.event.inputs.platforms || 'linux/amd64' }}"
             echo "tags<<EOF"
-            echo "${image}:${version}"
             echo "${image}:sha-${GITHUB_SHA::7}"
-            if [ "${GITHUB_REF_NAME}" != "main" ]; then echo "${image}:${branch}"; fi
-            if [ -n "${extra_tag}" ]; then echo "${image}:${extra_tag}"; fi
+            # only main moves the tags panels pull: the version and latest
+            if [ "${GITHUB_REF_NAME}" = "main" ]; then
+              echo "${image}:${version}"
+              if [ -n "${extra_tag}" ]; then echo "${image}:${extra_tag}"; fi
+            else
+              echo "${image}:${branch}"
+            fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Set up QEMU
         if: contains(steps.meta.outputs.platforms, 'arm64')
@@ -97,6 +112,41 @@ jobs:
             __RW_METADATA_BUILD_TIME=${{ steps.meta.outputs.build_time }}
             __RW_METADATA_BUILD_NUMBER=${{ github.run_number }}
             __RW_METADATA_GIT_BACKEND_COMMIT=${{ github.sha }}
+            __RW_METADATA_GIT_BACKEND_REPO=${{ github.repository }}
+            __RW_METADATA_GIT_FRONTEND_COMMIT=${{ steps.meta.outputs.frontend_commit }}
+            UPDATES_REPO=${{ github.repository }}
+            UPDATES_URL=https://github.com/${{ github.repository }}/releases/latest
+
+      - name: Publish the release of this version
+        id: release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          UPSTREAM: ${{ steps.meta.outputs.upstream }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          if gh release view "${VERSION}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${VERSION} already exists: raise \"version\" in package.json to publish an update."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          cat > release-notes.md <<NOTES
+          Remnawave ${UPSTREAM} с поддержкой XDRIVE.
+
+          Образ: \`${IMAGE}:${VERSION}\`, он же \`${IMAGE}:latest\`.
+
+          Обновление панели:
+
+          \`\`\`bash
+          cd /opt/remnawave && docker compose pull && docker compose down && docker compose up -d
+          \`\`\`
+          NOTES
+
+          gh release create "${VERSION}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --title "${VERSION}" --notes-file release-notes.md --latest
+          echo "created=true" >> "$GITHUB_OUTPUT"
 
       - name: Summary
         run: |
@@ -106,4 +156,7 @@ jobs:
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'
             echo "In docker-compose.yml: \`image: ${{ steps.meta.outputs.image }}:latest\`"
+            if [ "${{ steps.release.outputs.created }}" = "true" ]; then
+              echo "Release ${{ steps.meta.outputs.version }} published: panels will offer the update."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

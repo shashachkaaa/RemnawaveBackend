@@ -92,6 +92,7 @@ export class SystemService implements OnApplicationBootstrap {
                     backendCommitSha: this.configService.getOrThrow(
                         '__RW_METADATA_GIT_BACKEND_COMMIT',
                     ),
+                    backendRepo: this.configService.getOrThrow('__RW_METADATA_GIT_BACKEND_REPO'),
                     frontendCommitSha: this.configService.getOrThrow(
                         '__RW_METADATA_GIT_FRONTEND_COMMIT',
                     ),
