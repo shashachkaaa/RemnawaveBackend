@@ -19,7 +19,7 @@ x-env: &env
 
 services:
   remnawave:
-    image: ghcr.io/shashachkaaa/remnawave-backend:latest
+    image: ghcr.io/shashachkaaa/wardwave-backend:latest
     container_name: remnawave
     hostname: remnawave
     <<: [*common, *logging, *env]

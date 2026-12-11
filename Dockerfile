@@ -1,20 +1,27 @@
+FROM node:24.22-trixie-slim AS frontend-build
+WORKDIR /opt/frontend-src
+ARG FRONTEND_REF=main
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && git init . \
+    && git remote add origin https://github.com/shashachkaaa/Wardwave-frontend.git \
+    && git fetch --depth=1 origin "${FRONTEND_REF}" \
+    && git checkout --detach FETCH_HEAD \
+    && npm ci --no-audit --no-fund \
+    && npm run start:build
+
 FROM alpine:3.19 AS frontend
 WORKDIR /opt/frontend
-
-ARG BRANCH=main
-ARG FRONTEND_URL=https://github.com/remnawave/frontend/releases/latest/download/remnawave-frontend.zip
+COPY --from=frontend-build /opt/frontend-src/dist /opt/frontend/frontend_temp/dist
 ARG SINGBOX_SCHEMA_URL=https://github.com/BlackDuty/sing-box-schema/releases/download/v1.13.13/schema.json
 ARG MIHOMO_SCHEMA_URL=https://github.com/dongchengjie/meta-json-schema/releases/download/v1.19.29/meta-json-schema.json
 
-RUN apk add --no-cache curl unzip ca-certificates \
-    && curl -L ${FRONTEND_URL} -o frontend.zip \
-    && unzip frontend.zip -d frontend_temp \
-    && curl -L https://validator.remna.dev/wasm_exec.js -o frontend_temp/dist/assets/wasm_exec.js \
-    && curl -L https://validator.remna.dev/xray.schema.json -o frontend_temp/dist/assets/xray.schema.json \
-    && curl -L https://validator.remna.dev/xray.schema.cn.json -o frontend_temp/dist/assets/xray.schema.cn.json \
-    && curl -L ${SINGBOX_SCHEMA_URL} -o frontend_temp/dist/assets/singbox.schema.json \
-    && curl -L ${MIHOMO_SCHEMA_URL} -o frontend_temp/dist/assets/mihomo.schema.json \
-    && curl -L https://validator.remna.dev/main.wasm -o frontend_temp/dist/assets/main.wasm
+RUN apk add --no-cache curl ca-certificates \
+    && curl -fsSL https://validator.remna.dev/wasm_exec.js -o frontend_temp/dist/assets/wasm_exec.js \
+    && curl -fsSL https://validator.remna.dev/xray.schema.json -o frontend_temp/dist/assets/xray.schema.json \
+    && curl -fsSL https://validator.remna.dev/xray.schema.cn.json -o frontend_temp/dist/assets/xray.schema.cn.json \
+    && curl -fsSL ${SINGBOX_SCHEMA_URL} -o frontend_temp/dist/assets/singbox.schema.json \
+    && curl -fsSL ${MIHOMO_SCHEMA_URL} -o frontend_temp/dist/assets/mihomo.schema.json \
+    && curl -fsSL https://validator.remna.dev/main.wasm -o frontend_temp/dist/assets/main.wasm
 
 FROM node:24.22-trixie-slim AS backend-build
 WORKDIR /opt/app
@@ -55,13 +62,13 @@ RUN cd node_modules/@prisma/client/runtime && \
 
 FROM node:24.22-trixie-slim
 
-LABEL org.opencontainers.image.title="Remnawave"
+LABEL org.opencontainers.image.title="Wardwave"
 LABEL org.opencontainers.image.description="Powerful proxy management tool"
-LABEL org.opencontainers.image.url="https://github.com/remnawave/backend"
-LABEL org.opencontainers.image.source="https://github.com/remnawave/backend"
-LABEL org.opencontainers.image.vendor="Remnawave"
+LABEL org.opencontainers.image.url="https://github.com/shashachkaaa/WardwaveBackend"
+LABEL org.opencontainers.image.source="https://github.com/shashachkaaa/WardwaveBackend"
+LABEL org.opencontainers.image.vendor="Wardwave"
 LABEL org.opencontainers.image.licenses="AGPL-3.0"
-LABEL org.opencontainers.image.documentation="https://docs.rw"
+LABEL org.opencontainers.image.documentation="https://github.com/shashachkaaa/Wardwave"
 
 WORKDIR /opt/app
 
