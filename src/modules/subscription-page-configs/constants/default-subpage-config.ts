@@ -2,16 +2,16 @@ export const DEFAULT_SUBPAGE_CONFIG = {
     version: '1',
     locales: ['en', 'ru', 'zh', 'fa', 'fr'],
     brandingSettings: {
-        title: 'Subscription',
-        logoUrl: 'https://docs.rw/img/logo.svg',
-        supportUrl: 'https://dummy.docs.rw',
+        title: 'Wardwave Subscription',
+        logoUrl: 'https://raw.githubusercontent.com/shashachkaaa/Wardwave/main/static/img/logo.svg',
+        supportUrl: 'https://github.com/shashachkaaa/Wardwave/issues',
     },
     uiConfig: {
         subscriptionInfoBlockType: 'expanded',
         installationGuidesBlockType: 'cards',
     },
     baseSettings: {
-        metaTitle: 'Subscription',
+        metaTitle: 'Wardwave Subscription',
         metaDescription: 'Subscription',
         showConnectionKeys: false,
         hideGetLinkButton: false,

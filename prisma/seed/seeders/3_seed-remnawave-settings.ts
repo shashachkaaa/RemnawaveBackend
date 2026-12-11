@@ -80,7 +80,7 @@ export async function seedRemnawaveSettings(prisma: PrismaClient) {
     };
 
     const DEFAULT_BRANDING_SETTINGS: TBrandingSettings = {
-        title: null,
+        title: 'Wardwave',
         logoUrl: null,
     };
 
@@ -173,10 +173,10 @@ export async function seedRemnawaveSettings(prisma: PrismaClient) {
             data: defaultRemnawaveSettings,
         });
 
-        consola.success('Remnawave settings seeded');
+        consola.success('Wardwave settings seeded');
 
         return;
     }
 
-    consola.success('Remnawave settings seeded');
+    consola.success('Wardwave settings seeded');
 }

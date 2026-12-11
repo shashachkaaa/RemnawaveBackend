@@ -13,7 +13,7 @@ export async function seedSubscriptionSettings(prisma: PrismaClient) {
         limitedUsers: ['🚧 Subscription limited', 'Contact support'],
         disabledUsers: ['🚫 Subscription disabled', 'Contact support'],
         emptyHosts: [
-            '→ Remnawave',
+            '→ Wardwave',
             '→ No hosts found',
             '→ Check Hosts tab',
             '→ Check Internal Squads tab',
@@ -82,9 +82,9 @@ export async function seedSubscriptionSettings(prisma: PrismaClient) {
             isShowCustomRemarks: true,
             customRemarks,
             customResponseHeaders: {
-                'profile-title': 'rwEncodeBase64:Remnawave',
+                'profile-title': 'rwEncodeBase64:Wardwave',
                 'profile-update-interval': '12',
-                'support-url': 'https://dummy.docs.rw',
+                'support-url': 'https://github.com/shashachkaaa/Wardwave/issues',
                 'profile-web-page-url': '{{SUBSCRIPTION_URL}}',
             },
         },
