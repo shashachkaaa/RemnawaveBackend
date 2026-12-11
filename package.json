@@ -2,16 +2,16 @@
   "name": "@remnawave/backend",
   "version": "3.4.11-xdrive.1",
   "private": false,
-  "description": "Remnawave Panel Backend",
-  "homepage": "https://github.com/remnawave",
+  "description": "Wardwave Panel Backend",
+  "homepage": "https://github.com/shashachkaaa/WardwaveBackend",
   "bugs": {
-    "url": "https://github.com/remnawave/backend/issues"
+    "url": "https://github.com/shashachkaaa/WardwaveBackend/issues"
   },
   "license": "AGPL-3.0-only",
   "author": "REMNAWAVE <github.com/remnawave>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/remnawave/backend.git"
+    "url": "git+https://github.com/shashachkaaa/WardwaveBackend.git"
   },
   "type": "commonjs",
   "scripts": {
