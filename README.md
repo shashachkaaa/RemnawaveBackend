@@ -1,8 +1,8 @@
-## Remnawave Backend
+## Wardwave Backend
 
-Backend for Remnawave Panel.
+Backend for Wardwave Panel.
 
-Learn more about Remnawave Panel [here](https://docs.rw/).
+Based on [Remnawave](https://docs.rw/). Wardwave project: [documentation repository](https://github.com/shashachkaaa/Wardwave).
 
 # Contributors
 
