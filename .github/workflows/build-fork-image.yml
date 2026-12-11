@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -61,3 +61,9 @@ jobs:
             __RW_METADATA_BUILD_NUMBER=${{ github.run_number }}
             __RW_METADATA_GIT_BACKEND_COMMIT=${{ github.sha }}
             __RW_METADATA_GIT_FRONTEND_COMMIT=${{ steps.meta.outputs.frontend }}
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          generate_release_notes: true
+          body: |
+            Wardwave panel image: ghcr.io/shashachkaaa/wardwave-backend:${{ github.ref_name }}

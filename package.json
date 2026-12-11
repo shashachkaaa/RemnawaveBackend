@@ -1,7 +1,7 @@
 {
-  "name": "@remnawave/backend",
+  "name": "@wardwave/backend",
   "version": "3.4.11-xdrive.1",
-  "private": false,
+  "private": true,
   "description": "Wardwave Panel Backend",
   "homepage": "https://github.com/shashachkaaa/WardwaveBackend",
   "bugs": {
